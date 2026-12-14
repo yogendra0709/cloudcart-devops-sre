@@ -1,0 +1,27 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+crash.log
+
+# Certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# IDE and OS files
+.vscode/
+.idea/
+Thumbs.db
