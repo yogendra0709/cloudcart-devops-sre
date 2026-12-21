@@ -1,0 +1,21 @@
+services:
+
+  user-service:
+    image: kunal0709/cloudcart-lab:user-service-1.0.3
+    build: !reset null
+
+  product-service:
+    image: kunal0709/cloudcart-lab:product-service-1.0.3
+    build: !reset null
+
+  order-service:
+    image: kunal0709/cloudcart-lab:order-service-1.0.3
+    build: !reset null
+
+  api-gateway:
+    image: kunal0709/cloudcart-lab:api-gateway-1.0.3
+    build: !reset null
+
+  frontend:
+    image: kunal0709/cloudcart-lab:frontend-1.0.1
+    build: !reset null
