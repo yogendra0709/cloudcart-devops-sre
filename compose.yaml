@@ -1,14 +1,37 @@
 name: cloudcart
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app-security: &app-security
+  security_opt:
+    - "no-new-privileges:true"
+  cap_drop:
+    - ALL
+  read_only: true
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+
 services:
 
   cloudcart-mongo:
     image: mongo:7
     restart: unless-stopped
+
+    cpus: 1.0
+    mem_limit: 1g
+
+    logging: *default-logging
+
     volumes:
       - mongo-data:/data/db
+
     networks:
-      - app-network
+      - database-network
+
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok === 1 ? 0 : 1)"]
       interval: 10s
@@ -17,37 +40,70 @@ services:
       start_period: 20s
 
   user-service:
-    image: cloudcart/user-service:1.0.1
+    <<: *app-security
+
+    image: cloudcart/user-service:1.0.3
     build: ./services/user-service
     restart: unless-stopped
+
+    cpus: 0.5
+    mem_limit: 384m
+
+    logging: *default-logging
+
     env_file:
       - services/user-service/.env.docker
+
     networks:
-      - app-network
+      - backend-network
+      - database-network
+
     depends_on:
       cloudcart-mongo:
         condition: service_healthy
 
   product-service:
-    image: cloudcart/product-service:1.0.1
+    <<: *app-security
+
+    image: cloudcart/product-service:1.0.3
     build: ./services/product-service
     restart: unless-stopped
+
+    cpus: 0.5
+    mem_limit: 256m
+
+    logging: *default-logging
+
     env_file:
       - services/product-service/.env.docker
+
     networks:
-      - app-network
+      - backend-network
+      - database-network
+
     depends_on:
       cloudcart-mongo:
         condition: service_healthy
 
   order-service:
-    image: cloudcart/order-service:1.0.1
+    <<: *app-security
+
+    image: cloudcart/order-service:1.0.3
     build: ./services/order-service
     restart: unless-stopped
+
+    cpus: 0.5
+    mem_limit: 256m
+
+    logging: *default-logging
+
     env_file:
       - services/order-service/.env.docker
+
     networks:
-      - app-network
+      - backend-network
+      - database-network
+
     depends_on:
       cloudcart-mongo:
         condition: service_healthy
@@ -55,15 +111,27 @@ services:
         condition: service_healthy
 
   api-gateway:
-    image: cloudcart/api-gateway:1.0.1
+    <<: *app-security
+
+    image: cloudcart/api-gateway:1.0.3
     build: ./api-gateway
     restart: unless-stopped
+
+    cpus: 0.5
+    mem_limit: 256m
+
+    logging: *default-logging
+
     env_file:
       - api-gateway/.env.docker
+
     ports:
       - "127.0.0.1:8080:8080"
+
     networks:
-      - app-network
+      - edge-network
+      - backend-network
+
     depends_on:
       user-service:
         condition: service_healthy
@@ -73,25 +141,46 @@ services:
         condition: service_healthy
 
   frontend:
+    <<: *app-security
+
     image: cloudcart/frontend:1.0.1
     build:
       context: ./frontend
       args:
         VITE_API_BASE_URL: http://localhost:8080
+
     restart: unless-stopped
+
+    cpus: 0.25
+    mem_limit: 128m
+
+    logging: *default-logging
+
     ports:
       - "127.0.0.1:3000:8080"
+
     networks:
-      - app-network
+      - edge-network
+
     depends_on:
       api-gateway:
         condition: service_healthy
 
 networks:
-  app-network:
+
+  edge-network:
     driver: bridge
 
+  backend-network:
+    driver: bridge
+    internal: true
+
+  database-network:
+    driver: bridge
+    internal: true
+
 volumes:
+
   mongo-data:
     external: true
     name: cloudcart-mongo-data
